@@ -85,7 +85,7 @@ pillow==13.0.0
     # via -r requirements.in
 prompt-toolkit==3.0.53
     # via click-repl
-psycopg2-binary==2.9.12
+psycopg2-binary==2.9.13
     # via -r requirements.in
 pyjwt==2.15.1
     # via djangorestframework-simplejwt
