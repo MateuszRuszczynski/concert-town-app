@@ -4,6 +4,8 @@
 #
 #    pip-compile --output-file=requirements.txt --strip-extras requirements.in
 #
+amqp==5.4.2
+    # via kombu
 asgiref==3.12.1
     # via
     #   django
@@ -12,8 +14,24 @@ attrs==26.1.0
     # via
     #   jsonschema
     #   referencing
+billiard==4.3.2
+    # via celery
+celery==5.7.0
+    # via -r requirements.in
 certifi==2026.11.20
     # via sentry-sdk
+click==8.5.1
+    # via
+    #   celery
+    #   click-didyoumean
+    #   click-plugins
+    #   click-repl
+click-didyoumean==0.3.1
+    # via celery
+click-plugins==1.1.1.2
+    # via celery
+click-repl==0.4.1
+    # via celery
 django==6.0.8
     # via
     #   -r requirements.in
@@ -46,14 +64,20 @@ jsonschema==4.26.0
     # via drf-spectacular
 jsonschema-specifications==2025.9.1
     # via jsonschema
+kombu==5.7.0
+    # via celery
 packaging==26.4
     # via gunicorn
 pillow==13.0.0
     # via -r requirements.in
+prompt-toolkit==3.0.53
+    # via click-repl
 psycopg2-binary==2.9.12
     # via -r requirements.in
 pyjwt==2.15.1
     # via djangorestframework-simplejwt
+python-dateutil==2.9.0.post0
+    # via celery
 python-dotenv==1.2.3
     # via -r requirements.in
 python-json-logger==4.2.0
@@ -74,13 +98,26 @@ rpds-py==2026.9.1
     #   referencing
 sentry-sdk==3.0.2
     # via -r requirements.in
+six==1.17.0
+    # via python-dateutil
 sqlparse==0.6.0
     # via django
 typing-extensions==4.16.0
-    # via referencing
+    # via
+    #   click-repl
+    #   referencing
+tzlocal==5.4.5
+    # via celery
 uritemplate==4.2.0
     # via drf-spectacular
 urllib3==2.8.0
     # via sentry-sdk
+vine==5.1.0
+    # via
+    #   amqp
+    #   celery
+    #   kombu
+wcwidth==0.9.6
+    # via prompt-toolkit
 whitenoise==6.9.0
     # via -r requirements.in
