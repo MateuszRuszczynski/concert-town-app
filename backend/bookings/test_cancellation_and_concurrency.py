@@ -1,9 +1,5 @@
-from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
-
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import close_old_connections
 from django.http import Http404
 from django.test import TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
@@ -11,6 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from bookings.models import EventRegistration
+from bookings.testing import ConcurrentActionsMixin
 from bookings.views import EventCancelRegistration
 from events.models import Event
 
@@ -75,7 +72,7 @@ class CancellationReviewTests(APITestCase):
 
 
 @skipUnlessDBFeature("has_select_for_update")
-class BookingConcurrencyTests(TransactionTestCase):
+class BookingConcurrencyTests(ConcurrentActionsMixin, TransactionTestCase):
     def setUp(self):
         cache.clear()
         self.organizer = User.objects.create_user(
@@ -94,21 +91,6 @@ class BookingConcurrencyTests(TransactionTestCase):
             available_seats=1,
             organizer=self.organizer,
         )
-
-    def run_concurrently(self, *actions):
-        barrier = Barrier(len(actions))
-
-        def worker(action):
-            close_old_connections()
-            try:
-                barrier.wait(timeout=10)
-                return action()
-            finally:
-                close_old_connections()
-
-        with ThreadPoolExecutor(max_workers=len(actions)) as pool:
-            futures = [pool.submit(worker, action) for action in actions]
-            return [future.result(timeout=20) for future in futures]
 
     def register(self, user):
         client = APIClient()
