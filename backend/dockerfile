@@ -24,4 +24,14 @@ COPY --from=builder /install /usr/local
 
 COPY --chown=appuser:appuser . .
 
+RUN SECRET_KEY=build-only POSTGRES_DB=x POSTGRES_USER=x POSTGRES_PASSWORD=x \
+        POSTGRES_HOST=x POSTGRES_PORT=5432 \
+        python manage.py collectstatic --noinput \
+    && mkdir -p /app/media \
+    && chown -R appuser:appuser /app/staticfiles /app/media
+
 USER appuser
+
+EXPOSE 8000
+
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--access-logfile", "-"]
