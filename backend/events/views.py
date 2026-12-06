@@ -1,10 +1,14 @@
 import django_filters
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
 from accounts.permissions import IsAdminRoleOrStaff
+from events import cache as events_cache
 from events.models import Category, Event
 from events.permissions import IsOrganizerOrAdmin, IsOrganizerOrAdminOrReadOnly
 from events.serializers import (
@@ -53,6 +57,16 @@ class EventListCreateView(generics.ListCreateAPIView):
         if self.request.method == "POST":
             return EventSerializer
         return EventListSerializer
+
+    def list(self, request, *args, **kwargs):
+        if not events_cache.is_enabled():
+            return super().list(request, *args, **kwargs)
+        key = events_cache.list_cache_key(request)
+        data = cache.get(key)
+        if data is None:
+            data = super().list(request, *args, **kwargs).data
+            cache.set(key, data, settings.EVENT_LIST_CACHE_TTL)
+        return Response(data)
 
     def perform_create(self, serializer):
         serializer.save(organizer=self.request.user)
