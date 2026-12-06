@@ -14,7 +14,7 @@ aws ssm get-parameters-by-path \
 import json, sys
 for p in json.load(sys.stdin)["Parameters"]:
     name = p["Name"].rsplit("/", 1)[-1]
-    value = p["Value"]
+    value = p["Value"].rstrip("\r\n")
     if "\n" in value:
         sys.exit("multiline value for " + name)
     print(f"{name}={value}")
