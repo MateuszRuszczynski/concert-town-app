@@ -1,0 +1,4 @@
+-c requirements.txt
+ruff
+pre-commit
+coverage

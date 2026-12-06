@@ -1,0 +1,24 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort (kolejność importów)
+    "B",   # flake8-bugbear (typowe pułapki)
+    "UP",  # pyupgrade (nowoczesna składnia)
+    "DJ",  # flake8-django
+    "S",   # flake8-bandit (bezpieczeństwo)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/tests.py" = ["S"]
+"*/test_*.py" = ["S"]
+"events/management/commands/seed_data.py" = ["S"]
+
+[tool.ruff.format]
+quote-style = "double"

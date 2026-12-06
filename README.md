@@ -300,6 +300,23 @@ as Redis for multi-worker deployments.
 
 ---
 
+## Code quality tooling
+
+Development tools live in `backend/requirements-dev.in` (locked in
+`requirements-dev.txt`). From the repository root:
+
+```bash
+python -m pip install -r backend/requirements-dev.txt
+pre-commit install          # installs the pre-commit and commit-msg hooks
+cd backend
+ruff check .                # lint
+ruff format .               # format
+```
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
+(`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:` ...), enforced by a
+`commit-msg` hook.
+
 # Running the Application
 
 ## Backend commands
