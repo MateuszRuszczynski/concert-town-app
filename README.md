@@ -261,7 +261,9 @@ The current Compose configuration provides these local services:
 | -------- | ----------------------- | ------------------------- |
 | `web`    | `http://localhost:8000` | Django (`runserver` in dev, Gunicorn in the base file) |
 | `db`     | `localhost:5432`        | PostgreSQL database       |
-| `redis`  | `localhost:6379`        | Cache and throttle state  |
+| `redis`  | `localhost:6379`        | Cache, throttle state, Celery broker |
+| `worker` | -                       | Celery worker (e-mails)   |
+| `beat`   | -                       | Celery scheduler (reminders) |
 | frontend | `http://localhost:5173` | Vite development server   |
 
 Backend configuration is read from `backend/.env`:
@@ -280,6 +282,10 @@ Backend configuration is read from `backend/.env`:
 | `LOG_LEVEL`         | Root log level (`INFO` by default)                             |
 | `LOG_FORMAT`        | `json` (default) or `text` for readable local logs             |
 | `SENTRY_DSN`        | Enables Sentry error reporting when set                        |
+| `CELERY_BROKER_URL` | Celery broker (Redis); empty runs tasks inline in the web process |
+| `EMAIL_BACKEND`     | Django e-mail backend; console by default, use SMTP in production |
+| `DEFAULT_FROM_EMAIL` | Sender address of outgoing e-mails                            |
+| `REMINDER_WINDOW_HOURS` | How long before an event reminders are sent (24)           |
 | `REDIS_URL`         | Redis connection URL; empty uses an in-process cache           |
 | `EVENT_LIST_CACHE_TTL` | Seconds the public event list stays cached (0 disables)     |
 
@@ -335,6 +341,23 @@ docker compose up -d db
 POSTGRES_HOST=localhost python manage.py test
 POSTGRES_HOST=localhost coverage run manage.py test && coverage report
 ```
+
+## Background tasks
+
+E-mails are sent by [Celery](https://docs.celeryq.dev/) workers, not inside the
+HTTP request:
+
+- **Registration confirmation**: queued with `transaction.on_commit` right after a
+  registration is saved, so nothing is sent when the transaction rolls back.
+- **Event reminders**: Celery beat runs `dispatch_event_reminders` hourly; each
+  registration is reminded at most once (`reminder_sent_at`).
+- Failed deliveries are retried with exponential backoff (up to 5 times).
+- The `X-Request-ID` of the originating request is carried into the task logs.
+
+Docker Compose starts `worker` and `beat` automatically. Without
+`CELERY_BROKER_URL` (plain `runserver`, tests) tasks run inline. By default
+e-mails are printed to the worker log; set `EMAIL_BACKEND` and the `EMAIL_*`
+variables to use an SMTP server.
 
 ## Observability
 
