@@ -2,6 +2,8 @@ from datetime import UTC, datetime
 
 from django.db import transaction
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -20,8 +22,10 @@ from .permissions import IsAdminRoleOrStaff
 from .serializers import (
     CustomTokenObtainPairSerializer,
     LogoutSerializer,
+    MessageSerializer,
     OrganizerRoleRequestCreateSerializer,
     OrganizerRoleRequestSerializer,
+    ProfileSerializer,
     RegisterSerializer,
 )
 
@@ -53,6 +57,7 @@ class RegisterView(generics.CreateAPIView):
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=LogoutSerializer, responses={200: MessageSerializer})
     def post(self, request):
         serializer = LogoutSerializer(data=request.data, context={"request": request})
 
@@ -83,16 +88,9 @@ class LogoutView(APIView):
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=ProfileSerializer)
     def get(self, request):
-        return Response(
-            {
-                "id": request.user.id,
-                "email": request.user.email,
-                "role": request.user.role,
-                "first_name": request.user.first_name,
-                "last_name": request.user.last_name,
-            }
-        )
+        return Response(ProfileSerializer(request.user).data)
 
 
 class OrganizerRoleRequestListCreateView(APIView):
@@ -108,6 +106,14 @@ class OrganizerRoleRequestListCreateView(APIView):
             return [ScopedRateThrottle()]
         return super().get_throttles()
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "status", OpenApiTypes.STR, enum=OrganizerRoleRequest.Status.values, required=False
+            )
+        ],
+        responses=OrganizerRoleRequestSerializer(many=True),
+    )
     def get(self, request):
         requests = OrganizerRoleRequest.objects.select_related("user", "reviewed_by")
         request_status = request.query_params.get("status")
@@ -117,6 +123,10 @@ class OrganizerRoleRequestListCreateView(APIView):
             requests = requests.filter(status=request_status)
         return Response(OrganizerRoleRequestSerializer(requests, many=True).data)
 
+    @extend_schema(
+        request=OrganizerRoleRequestCreateSerializer,
+        responses={201: OrganizerRoleRequestSerializer},
+    )
     def post(self, request):
         serializer = OrganizerRoleRequestCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -142,6 +152,8 @@ class MyOrganizerRoleRequestsView(generics.ListAPIView):
     serializer_class = OrganizerRoleRequestSerializer
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return OrganizerRoleRequest.objects.none()
         return OrganizerRoleRequest.objects.filter(user=self.request.user).select_related(
             "user", "reviewed_by"
         )
@@ -156,6 +168,16 @@ class Conflict(APIException):
 class OrganizerRoleRequestDecisionView(APIView):
     permission_classes = [IsAdminRoleOrStaff]
 
+    @extend_schema(
+        operation_id="auth_organizer_requests_decide",
+        parameters=[
+            OpenApiParameter(
+                "decision", OpenApiTypes.STR, OpenApiParameter.PATH, enum=["approve", "reject"]
+            )
+        ],
+        request=None,
+        responses=OrganizerRoleRequestSerializer,
+    )
     def post(self, request, pk, decision):
         if decision not in ("approve", "reject"):
             raise ValidationError({"decision": "Choose approve or reject."})

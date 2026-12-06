@@ -133,3 +133,21 @@ class OrganizerRoleRequestSerializer(serializers.ModelSerializer):
             "reviewed_by_id",
         )
         read_only_fields = fields
+
+
+class MessageSerializer(serializers.Serializer):
+    message = serializers.CharField()
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "email", "role", "first_name", "last_name")
+        read_only_fields = fields
+
+
+class UserSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "email", "first_name", "last_name")
+        read_only_fields = fields
