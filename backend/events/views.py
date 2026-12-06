@@ -1,7 +1,6 @@
 import django_filters
 from django.db import transaction
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, generics
+from rest_framework import generics
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 
@@ -16,26 +15,16 @@ from events.serializers import (
 )
 
 
-class FlexibleSearchFilter(filters.SearchFilter):
-    def get_search_terms(self, request):
-        params = request.query_params.get(self.search_param) or request.query_params.get("q")
-        if params:
-            return params.replace(",", " ").split()
-        return super().get_search_terms(request)
-
-
 class EventFilter(django_filters.FilterSet):
     category = django_filters.ModelChoiceFilter(
         queryset=Category.objects.all(),
         to_field_name="slug",
     )
-    category_id = django_filters.NumberFilter(field_name="category_id")
     organizer = django_filters.NumberFilter(field_name="organizer_id")
-    organizer_id = django_filters.NumberFilter(field_name="organizer_id")
 
     class Meta:
         model = Event
-        fields = ["category", "category_id", "organizer", "organizer_id"]
+        fields = ["category", "organizer"]
 
 
 class CategoryListCreateView(generics.ListCreateAPIView):
@@ -53,12 +42,6 @@ class EventListCreateView(generics.ListCreateAPIView):
     serializer_class = EventListSerializer
     permission_classes = [IsOrganizerOrAdminOrReadOnly]
     parser_classes = (MultiPartParser, FormParser, JSONParser)
-
-    filter_backends = [
-        DjangoFilterBackend,
-        FlexibleSearchFilter,
-        filters.OrderingFilter,
-    ]
 
     filterset_class = EventFilter
     search_fields = ["title", "description"]
@@ -108,8 +91,8 @@ class EventDetailView(generics.RetrieveUpdateDestroyAPIView):
 class MyEventsListView(generics.ListAPIView):
     serializer_class = EventListSerializer
     permission_classes = [IsOrganizerOrAdmin]
-    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_fields = ["is_active"]
+    search_fields = ["title", "description"]
     ordering_fields = ["starts_at", "title", "created_at", "price"]
     ordering = ["-is_active", "-created_at"]
     activity = None
