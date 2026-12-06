@@ -54,6 +54,10 @@ class Event(models.Model):
         verbose_name = "Event"
         verbose_name_plural = "Events"
         ordering = ["starts_at", "id"]
+        indexes = [
+            models.Index(fields=["is_active", "-created_at"], name="event_active_created_idx"),
+            models.Index(fields=["is_active", "starts_at"], name="event_active_starts_idx"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(total_seats__gt=0), name="event_positive_capacity"
