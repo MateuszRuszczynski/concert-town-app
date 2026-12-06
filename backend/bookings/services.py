@@ -1,3 +1,5 @@
+import logging
+
 from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
@@ -6,6 +8,8 @@ from rest_framework.exceptions import ValidationError
 from events.models import Event
 
 from .models import EventRegistration
+
+logger = logging.getLogger(__name__)
 
 
 def validate_event_availability(event, user):
@@ -32,6 +36,10 @@ def register_user(event_id, user):
         registration = EventRegistration.objects.create(event=event, user=user)
         event.available_seats -= 1
         event.save(update_fields=["available_seats"])
+    logger.info(
+        "registration created",
+        extra={"event_id": event.pk, "user_id": user.pk, "available_seats": event.available_seats},
+    )
     return registration
 
 
@@ -46,3 +54,6 @@ def cancel_registration(registration_id, event_id):
         if event.starts_at <= timezone.now():
             raise ValidationError("Registration cannot be canceled after the event has started.")
         registration.delete()
+    logger.info(
+        "registration canceled", extra={"event_id": event_id, "registration_id": registration_id}
+    )
