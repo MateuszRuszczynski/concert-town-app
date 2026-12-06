@@ -11,7 +11,9 @@ cachecontrol==0.15.0
     #   cachecontrol
     #   pip-audit
 certifi==2026.11.20
-    # via requests
+    # via
+    #   -c requirements.txt
+    #   requests
 cfgv==3.5.0
     # via pre-commit
 charset-normalizer==3.5.3
@@ -94,7 +96,9 @@ typing-extensions==4.16.0
     #   -c requirements.txt
     #   cyclonedx-python-lib
 urllib3==2.8.0
-    # via requests
+    # via
+    #   -c requirements.txt
+    #   requests
 virtualenv==21.16.0
     # via pre-commit
 
