@@ -1,9 +1,6 @@
-from django.db import transaction
-from django.db.models import F
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import generics, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -11,6 +8,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from events.models import Event
 from events.permissions import can_manage_event
 
+from . import services
 from .models import EventRegistration
 from .serializers import EventRegistrationSerializer
 
@@ -69,17 +67,7 @@ class EventCancelRegistration(generics.DestroyAPIView):
         return instance
 
     def perform_destroy(self, instance):
-        with transaction.atomic():
-            event = Event.objects.select_for_update().get(pk=instance.event_id)
-            registration = get_object_or_404(
-                EventRegistration.objects.select_for_update(), pk=instance.pk
-            )
-            if event.starts_at <= timezone.now():
-                raise ValidationError(
-                    "Registration cannot be canceled after the event has started."
-                )
-            registration.delete()
-            Event.objects.filter(pk=event.pk).update(available_seats=F("available_seats") + 1)
+        services.cancel_registration(instance.pk, instance.event_id)
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
