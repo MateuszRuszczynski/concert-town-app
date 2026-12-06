@@ -185,11 +185,13 @@ requirements automatically when building the backend image.
 
 ## 2. Start the development backend and PostgreSQL with Docker Compose
 
-The Compose setup is for local development only; it uses Django's development
-server and serves uploaded media through Django. The Compose file is located in
-`backend/`. Create a local environment file from the
-example and set a private Django secret and local database password before
-starting:
+`backend/docker-compose.yml` describes a production-like stack: PostgreSQL,
+Redis, a one-off `migrate` service, and `web` running Gunicorn with WhiteNoise
+serving static files. `backend/docker-compose.override.yml` is merged
+automatically by `docker compose up` and turns it into a development setup
+(Django's `runserver`, database and Redis ports published to the host). Create a
+local environment file from the example and set a private Django secret and
+local database password before starting:
 
 ```bash
 cd backend
@@ -255,7 +257,7 @@ The current Compose configuration provides these local services:
 
 | Service  | Host address            | Purpose                   |
 | -------- | ----------------------- | ------------------------- |
-| `web`    | `http://localhost:8000` | Django development server |
+| `web`    | `http://localhost:8000` | Django (`runserver` in dev, Gunicorn in the base file) |
 | `db`     | `localhost:5432`        | PostgreSQL database       |
 | `redis`  | `localhost:6379`        | Cache and throttle state  |
 | frontend | `http://localhost:5173` | Vite development server   |
@@ -284,11 +286,18 @@ new key in each deployment environment; changing the setting does not rotate
 keys already deployed or remove the old value from Git history. Rotating the key
 invalidates tokens signed with the previous key.
 
-This Compose setup is not suitable for production. Use a production application
-server and deployment-managed migrations, and serve uploaded media through
-object storage or a dedicated web server. Django's `DEBUG=True` media serving
-here is only a development convenience; WhiteNoise is for static files, not
-user-uploaded media.
+To run the production-like stack locally (Gunicorn, no published database
+ports), skip the override file:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
+
+Migrations run once in the `migrate` service before `web` starts. Set
+`USE_HTTPS=True` behind a TLS-terminating proxy to enable HTTPS redirects,
+secure cookies and HSTS; `python manage.py check --deploy` lists what is still
+open. Uploaded media is not served by Gunicorn or WhiteNoise: use object storage
+or a dedicated web server in production.
 
 ## API rate limits
 
