@@ -98,6 +98,8 @@ class MyEventsListView(generics.ListAPIView):
     activity = None
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Event.objects.none()
         queryset = Event.objects.filter(organizer=self.request.user).select_related(
             "organizer", "category"
         )
