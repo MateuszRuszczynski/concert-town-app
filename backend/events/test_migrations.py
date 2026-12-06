@@ -23,8 +23,12 @@ class EventDataMigrationTests(TransactionTestCase):
             other = User.objects.create(email="migration-other@example.com", password="!")
             now = timezone.now()
             base = {
-                "organizer_id": organizer.pk, "description": "Legacy event", "price": "5.00",
-                "total_seats": 1, "available_seats": 99, "location": "online",
+                "organizer_id": organizer.pk,
+                "description": "Legacy event",
+                "price": "5.00",
+                "total_seats": 1,
+                "available_seats": 99,
+                "location": "online",
             }
             legacy = Event.objects.create(**base, title="Legacy date", date=now)
             existing = Event.objects.create(

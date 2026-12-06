@@ -50,9 +50,6 @@ class Event(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    def __str__(self):
-        return f"{self.title} ({self.starts_at.strftime('%Y-%m-%d %H:%M')})"
-
     class Meta:
         verbose_name = "Event"
         verbose_name_plural = "Events"
@@ -66,3 +63,6 @@ class Event(models.Model):
                 name="event_available_seats_within_capacity",
             ),
         ]
+
+    def __str__(self):
+        return f"{self.title} ({self.starts_at.strftime('%Y-%m-%d %H:%M')})"

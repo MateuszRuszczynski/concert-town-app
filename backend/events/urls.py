@@ -1,4 +1,5 @@
 from django.urls import path
+
 from bookings.views import EventParticipantListView
 from events.views import (
     CategoryListCreateView,

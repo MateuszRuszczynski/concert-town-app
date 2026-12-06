@@ -1,17 +1,18 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
-from django.db import IntegrityError
-from django.core.validators import validate_email
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
+from django.db import IntegrityError
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import OrganizerRoleRequest
 
 User = get_user_model()
+
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     email = serializers.EmailField(required=True)
@@ -28,8 +29,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             raise serializers.ValidationError({"email": ["This field is required."]})
         try:
             validate_email(email_val)
-        except DjangoValidationError:
-            raise serializers.ValidationError({"email": ["Enter a valid email address."]})
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"email": ["Enter a valid email address."]}) from exc
         email_val = email_val.lower().strip()
 
         attrs["email"] = email_val
@@ -51,9 +52,7 @@ class LogoutSerializer(serializers.Serializer):
         user_id = getattr(request.user, api_settings.USER_ID_FIELD)
 
         if str(token.get(api_settings.USER_ID_CLAIM)) != str(user_id):
-            raise serializers.ValidationError(
-                "Token does not belong to the authenticated user."
-            )
+            raise serializers.ValidationError("Token does not belong to the authenticated user.")
 
         return token
 
@@ -95,9 +94,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
-            raise serializers.ValidationError(
-                {"password_confirm": "Password fields didn't match."}
-            )
+            raise serializers.ValidationError({"password_confirm": "Password fields didn't match."})
         return attrs
 
     def create(self, validated_data):
@@ -105,10 +102,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         try:
             user = User.objects.create_user(**validated_data)
             return user
-        except IntegrityError:
+        except IntegrityError as exc:
             raise serializers.ValidationError(
                 {"email": "A user with this email already exists."}
-            )
+            ) from exc
 
 
 class OrganizerRoleRequestCreateSerializer(serializers.ModelSerializer):

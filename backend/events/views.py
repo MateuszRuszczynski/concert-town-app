@@ -18,9 +18,7 @@ from events.serializers import (
 
 class FlexibleSearchFilter(filters.SearchFilter):
     def get_search_terms(self, request):
-        params = request.query_params.get(
-            self.search_param
-        ) or request.query_params.get("q")
+        params = request.query_params.get(self.search_param) or request.query_params.get("q")
         if params:
             return params.replace(",", " ").split()
         return super().get_search_terms(request)
@@ -51,9 +49,7 @@ class CategoryListCreateView(generics.ListCreateAPIView):
 
 
 class EventListCreateView(generics.ListCreateAPIView):
-    queryset = Event.objects.filter(is_active=True).select_related(
-        "organizer", "category"
-    )
+    queryset = Event.objects.filter(is_active=True).select_related("organizer", "category")
     serializer_class = EventListSerializer
     permission_classes = [IsOrganizerOrAdminOrReadOnly]
     parser_classes = (MultiPartParser, FormParser, JSONParser)
@@ -119,9 +115,8 @@ class MyEventsListView(generics.ListAPIView):
     activity = None
 
     def get_queryset(self):
-        queryset = (
-            Event.objects.filter(organizer=self.request.user)
-            .select_related("organizer", "category")
+        queryset = Event.objects.filter(organizer=self.request.user).select_related(
+            "organizer", "category"
         )
 
         activity = self.activity or self.request.query_params.get("status")

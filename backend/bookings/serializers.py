@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from events.models import Event
 from events.serializers import EventDetailSerializer
+
 from .models import EventRegistration
 
 
@@ -52,14 +53,10 @@ class EventRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Event is fully booked.")
 
         if event.organizer_id == user.id:
-            raise serializers.ValidationError(
-                "You cannot register for an event you organize."
-            )
+            raise serializers.ValidationError("You cannot register for an event you organize.")
 
         if EventRegistration.objects.filter(event=event, user=user).exists():
-            raise serializers.ValidationError(
-                "You are already registered for this event."
-            )
+            raise serializers.ValidationError("You are already registered for this event.")
 
     def create(self, validated_data):
         user = self.context["request"].user

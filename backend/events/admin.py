@@ -1,5 +1,6 @@
 from django.contrib import admin
-from events.models import Event, Category
+
+from events.models import Category, Event
 
 
 @admin.register(Category)

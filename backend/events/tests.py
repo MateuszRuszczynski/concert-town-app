@@ -141,14 +141,10 @@ class EventCreationPermissionTests(APITestCase):
             {"email": self.organizer.email, "password": "Password123!"},
             format="json",
         )
-        self.client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}"
-        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}")
         access_token = AccessToken(login_response.data["access"])
 
-        response = self.client.post(
-            reverse("event-list"), self.event_data, format="json"
-        )
+        response = self.client.post(reverse("event-list"), self.event_data, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["organizer_id"], self.organizer.id)
@@ -162,13 +158,9 @@ class EventCreationPermissionTests(APITestCase):
             {"email": self.organizer.email, "password": "Password123!"},
             format="json",
         )
-        self.client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}"
-        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}")
 
-        response = self.client.post(
-            reverse("event-list"), self.event_data, format="json"
-        )
+        response = self.client.post(reverse("event-list"), self.event_data, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
@@ -182,13 +174,9 @@ class EventCreationPermissionTests(APITestCase):
             {"email": customer.email, "password": "Password123!"},
             format="json",
         )
-        self.client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}"
-        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}")
 
-        response = self.client.post(
-            reverse("event-list"), self.event_data, format="json"
-        )
+        response = self.client.post(reverse("event-list"), self.event_data, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -258,12 +246,8 @@ class OrganizerEventListTests(APITestCase):
         self.assertEqual(inactive_response.status_code, status.HTTP_200_OK)
         self.assertEqual(active_response.data["count"], 1)
         self.assertEqual(inactive_response.data["count"], 1)
-        self.assertEqual(
-            active_response.data["results"][0]["id"], self.active_event.id
-        )
-        self.assertEqual(
-            inactive_response.data["results"][0]["id"], self.inactive_event.id
-        )
+        self.assertEqual(active_response.data["results"][0]["id"], self.active_event.id)
+        self.assertEqual(inactive_response.data["results"][0]["id"], self.inactive_event.id)
 
     def test_organizer_events_can_be_filtered_by_status(self):
         self.client.force_authenticate(user=self.organizer)
@@ -302,9 +286,7 @@ class SeedDataTests(APITestCase):
         seeded_events = Event.objects.filter(organizer__email="admin@example.com")
         category_slugs = set(Category.objects.values_list("slug", flat=True))
         active_category_slugs = set(
-            seeded_events.filter(is_active=True).values_list(
-                "category__slug", flat=True
-            )
+            seeded_events.filter(is_active=True).values_list("category__slug", flat=True)
         )
         organizer = User.objects.get(email="admin@example.com")
 
@@ -335,15 +317,12 @@ class SeedDataTests(APITestCase):
             self.assertLessEqual(event.available_seats, event.total_seats)
             self.assertEqual(event.available_seats, event.total_seats - event.registrations.count())
             self.assertTrue(
-                event.location == "online"
-                or {"city", "venue"}.issubset(event.location)
+                event.location == "online" or {"city", "venue"}.issubset(event.location)
             )
 
     def test_seed_data_is_idempotent(self):
         call_command("seed_data", stdout=StringIO())
         call_command("seed_data", stdout=StringIO())
 
-        self.assertEqual(
-            Event.objects.filter(organizer__email="admin@example.com").count(), 11
-        )
+        self.assertEqual(Event.objects.filter(organizer__email="admin@example.com").count(), 11)
         self.assertEqual(Category.objects.count(), 6)

@@ -3,7 +3,6 @@ from pathlib import Path
 from django.core.exceptions import ValidationError
 from PIL import Image, UnidentifiedImageError
 
-
 MAX_EVENT_IMAGE_SIZE = 5 * 1024 * 1024
 IMAGE_TYPES = {
     ".jpg": ("JPEG", "image/jpeg"),

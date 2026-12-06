@@ -17,7 +17,6 @@ from bookings.models import EventRegistration
 from events.models import Event
 from events.validators import MAX_EVENT_IMAGE_SIZE
 
-
 User = get_user_model()
 
 
@@ -95,7 +94,11 @@ class EventReviewTests(APITestCase):
 
     def test_capacity_constraints_are_enforced_by_database(self):
         for changes in ({"total_seats": 0}, {"available_seats": 4}):
-            with self.subTest(changes=changes), self.assertRaises(IntegrityError), transaction.atomic():
+            with (
+                self.subTest(changes=changes),
+                self.assertRaises(IntegrityError),
+                transaction.atomic(),
+            ):
                 Event.objects.filter(pk=self.event.pk).update(**changes)
 
     def test_delete_deactivates_event_and_preserves_registration(self):
@@ -145,8 +148,13 @@ class EventReviewTests(APITestCase):
             with self.subTest(method=method.__name__):
                 response = method(
                     self.url,
-                    {**self.payload, "title": "Corrected title", "starts_at": starts_at,
-                     "ends_at": ends_at, "is_active": False},
+                    {
+                        **self.payload,
+                        "title": "Corrected title",
+                        "starts_at": starts_at,
+                        "ends_at": ends_at,
+                        "is_active": False,
+                    },
                     format="json",
                 )
                 self.assertEqual(response.status_code, 200, response.data)
@@ -195,20 +203,33 @@ class EventReviewTests(APITestCase):
     def test_public_and_organizer_lists_order_by_start_time(self):
         earlier = Event.objects.create(
             **{**self.payload, "starts_at": self.payload["starts_at"] - timezone.timedelta(days=1)},
-            organizer=self.organizer, available_seats=3,
+            organizer=self.organizer,
+            available_seats=3,
         )
         for name in ("event-list", "my-events-list"):
-            for ordering, expected in (("starts_at", [earlier.pk, self.event.pk]),
-                                       ("-starts_at", [self.event.pk, earlier.pk])):
+            for ordering, expected in (
+                ("starts_at", [earlier.pk, self.event.pk]),
+                ("-starts_at", [self.event.pk, earlier.pk]),
+            ):
                 with self.subTest(name=name, ordering=ordering):
                     response = self.client.get(reverse(name), {"ordering": ordering})
                     self.assertEqual([item["id"] for item in response.data["results"]], expected)
 
     def test_location_requires_online_or_typed_nonempty_bounded_fields(self):
         invalid_locations = [
-            "Kyiv", "Online", "", [], 7, True, None, {}, {"city": "Kyiv"},
-            {"city": 5, "venue": "Hall"}, {"city": "Kyiv", "venue": False},
-            {"city": " ", "venue": "Hall"}, {"city": "Kyiv", "venue": []},
+            "Kyiv",
+            "Online",
+            "",
+            [],
+            7,
+            True,
+            None,
+            {},
+            {"city": "Kyiv"},
+            {"city": 5, "venue": "Hall"},
+            {"city": "Kyiv", "venue": False},
+            {"city": " ", "venue": "Hall"},
+            {"city": "Kyiv", "venue": []},
             {"city": "x" * 101, "venue": "Hall"},
             {"city": "Kyiv", "venue": "x" * 256},
         ]
@@ -219,8 +240,10 @@ class EventReviewTests(APITestCase):
                 self.assertIn("location", response.data)
 
     def test_valid_locations_are_normalized(self):
-        for location, expected in (("online", "online"),
-            ({"city": " Kyiv ", "venue": " Hall "}, {"city": "Kyiv", "venue": "Hall"})):
+        for location, expected in (
+            ("online", "online"),
+            ({"city": " Kyiv ", "venue": " Hall "}, {"city": "Kyiv", "venue": "Hall"}),
+        ):
             with self.subTest(location=location):
                 response = self.client.patch(self.url, {"location": location}, format="json")
                 self.assertEqual(response.status_code, 200, response.data)
@@ -229,17 +252,24 @@ class EventReviewTests(APITestCase):
     def image_file(self, name="event.png", image_format="PNG", content_type="image/png", padding=0):
         stream = BytesIO()
         Image.new("RGB", (2, 2)).save(stream, format=image_format)
-        return SimpleUploadedFile(name, stream.getvalue() + b"x" * padding, content_type=content_type)
+        return SimpleUploadedFile(
+            name, stream.getvalue() + b"x" * padding, content_type=content_type
+        )
 
     def test_valid_image_formats_work_with_multipart_location(self):
         with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
-            for name, image_format, mime in (("event.jpg", "JPEG", "image/jpeg"),
-                ("event.png", "PNG", "image/png"), ("event.webp", "WEBP", "image/webp")):
+            for name, image_format, mime in (
+                ("event.jpg", "JPEG", "image/jpeg"),
+                ("event.png", "PNG", "image/png"),
+                ("event.webp", "WEBP", "image/webp"),
+            ):
                 with self.subTest(image_format=image_format):
                     response = self.client.patch(
                         self.url,
-                        {"image": self.image_file(name, image_format, mime),
-                         "location": '{"city":"Kyiv","venue":"Hall"}'},
+                        {
+                            "image": self.image_file(name, image_format, mime),
+                            "location": '{"city":"Kyiv","venue":"Hall"}',
+                        },
                         format="multipart",
                     )
                     self.assertEqual(response.status_code, 200, response.data)

@@ -54,8 +54,7 @@ class Command(BaseCommand):
             {
                 "title": "Kyiv Rock Festival 2026",
                 "description": (
-                    "A large open-air rock festival featuring Ukrainian and "
-                    "international bands."
+                    "A large open-air rock festival featuring Ukrainian and international bands."
                 ),
                 "starts_at": now + timedelta(days=10, hours=2),
                 "ends_at": now + timedelta(days=10, hours=10),
@@ -69,8 +68,7 @@ class Command(BaseCommand):
             {
                 "title": "Odesa Jazz Night",
                 "description": (
-                    "An evening of contemporary jazz near the Black Sea with "
-                    "international artists."
+                    "An evening of contemporary jazz near the Black Sea with international artists."
                 ),
                 "starts_at": now + timedelta(days=12, hours=1),
                 "ends_at": now + timedelta(days=12, hours=5),
@@ -83,9 +81,7 @@ class Command(BaseCommand):
             },
             {
                 "title": "Electronic Open Air Party",
-                "description": (
-                    "An all-night electronic music event with local and European DJs."
-                ),
+                "description": ("An all-night electronic music event with local and European DJs."),
                 "starts_at": now + timedelta(days=30, hours=3),
                 "ends_at": now + timedelta(days=30, hours=12),
                 "host": "Lviv Night Collective",
@@ -98,8 +94,7 @@ class Command(BaseCommand):
             {
                 "title": "Classical Symphony Orchestra",
                 "description": (
-                    "A programme of Beethoven and Mozart performed by the "
-                    "national orchestra."
+                    "A programme of Beethoven and Mozart performed by the national orchestra."
                 ),
                 "starts_at": now + timedelta(days=18, hours=2),
                 "ends_at": now + timedelta(days=18, hours=5),
@@ -113,8 +108,7 @@ class Command(BaseCommand):
             {
                 "title": "Stand-up Comedy Show",
                 "description": (
-                    "A relaxed evening featuring established comedians and "
-                    "new local talent."
+                    "A relaxed evening featuring established comedians and new local talent."
                 ),
                 "starts_at": now + timedelta(days=15, hours=1),
                 "ends_at": now + timedelta(days=15, hours=4),
@@ -143,8 +137,7 @@ class Command(BaseCommand):
             {
                 "title": "Design Systems Workshop",
                 "description": (
-                    "A practical workshop on design tokens, reusable components "
-                    "and team workflows."
+                    "A practical workshop on design tokens, reusable components and team workflows."
                 ),
                 "starts_at": now + timedelta(days=25, hours=4),
                 "ends_at": now + timedelta(days=25, hours=8),
@@ -158,8 +151,7 @@ class Command(BaseCommand):
             {
                 "title": "Founders and Funders Mixer",
                 "description": (
-                    "A networking evening for startup founders, investors and "
-                    "product leaders."
+                    "A networking evening for startup founders, investors and product leaders."
                 ),
                 "starts_at": now + timedelta(days=35, hours=1),
                 "ends_at": now + timedelta(days=35, hours=4),
@@ -173,8 +165,7 @@ class Command(BaseCommand):
             {
                 "title": "Building Accessible React Applications",
                 "description": (
-                    "A live webinar about accessible components, keyboard navigation "
-                    "and testing."
+                    "A live webinar about accessible components, keyboard navigation and testing."
                 ),
                 "starts_at": now + timedelta(days=8, hours=2),
                 "ends_at": now + timedelta(days=8, hours=4),
@@ -203,8 +194,7 @@ class Command(BaseCommand):
             {
                 "title": "Community Rooftop Social",
                 "description": (
-                    "An informal community meetup for people working in technology "
-                    "and design."
+                    "An informal community meetup for people working in technology and design."
                 ),
                 "starts_at": now - timedelta(days=14, hours=4),
                 "ends_at": now - timedelta(days=14, hours=1),
@@ -230,9 +220,7 @@ class Command(BaseCommand):
             else:
                 registered_count = event.registrations.count()
                 if event_data["total_seats"] < registered_count:
-                    raise CommandError(
-                        f"Seed capacity is below registrations for {event.title}."
-                    )
+                    raise CommandError(f"Seed capacity is below registrations for {event.title}.")
                 for field, value in event_data.items():
                     setattr(event, field, value)
                 event.available_seats = event.total_seats - registered_count

@@ -5,8 +5,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from events.models import Event
 from bookings.models import EventRegistration
+from events.models import Event
 
 User = get_user_model()
 
@@ -75,21 +75,12 @@ class EventRegistrationTests(APITestCase):
     def test_event_registration_is_rate_limited(self):
         self.client.force_authenticate(user=self.user)
 
-        responses = [
-            self.client.post(self.url, {"event_id": self.event.id})
-            for _ in range(11)
-        ]
+        responses = [self.client.post(self.url, {"event_id": self.event.id}) for _ in range(11)]
 
         self.assertEqual(responses[0].status_code, status.HTTP_201_CREATED)
-        self.assertEqual(
-            responses[1].status_code, status.HTTP_400_BAD_REQUEST
-        )
-        self.assertEqual(
-            responses[9].status_code, status.HTTP_400_BAD_REQUEST
-        )
-        self.assertEqual(
-            responses[10].status_code, status.HTTP_429_TOO_MANY_REQUESTS
-        )
+        self.assertEqual(responses[1].status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(responses[9].status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(responses[10].status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
     def test_organizer_can_view_participant_list(self):
         self.client.force_authenticate(user=self.user)

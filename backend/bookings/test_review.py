@@ -14,7 +14,6 @@ from bookings.models import EventRegistration
 from bookings.views import EventCancelRegistration
 from events.models import Event
 
-
 User = get_user_model()
 
 
@@ -26,10 +25,14 @@ class CancellationReviewTests(APITestCase):
             email="cancel-organizer@example.com", role=User.Role.ORGANIZER
         )
         self.event = Event.objects.create(
-            title="Original title", description="Description",
+            title="Original title",
+            description="Description",
             starts_at=timezone.now() + timezone.timedelta(days=10),
-            price="10.00", total_seats=2, available_seats=1,
-            location="online", organizer=self.organizer,
+            price="10.00",
+            total_seats=2,
+            available_seats=1,
+            location="online",
+            organizer=self.organizer,
         )
         self.registration = EventRegistration.objects.create(event=self.event, user=self.user)
         self.client.force_authenticate(user=self.user)
@@ -37,7 +40,9 @@ class CancellationReviewTests(APITestCase):
 
     def test_stale_registration_cannot_overwrite_concurrent_event_edit(self):
         stale = EventRegistration.objects.select_related("event").get(pk=self.registration.pk)
-        Event.objects.filter(pk=self.event.pk).update(title="Updated title", total_seats=5, available_seats=4)
+        Event.objects.filter(pk=self.event.pk).update(
+            title="Updated title", total_seats=5, available_seats=4
+        )
         EventCancelRegistration().perform_destroy(stale)
         self.event.refresh_from_db()
         self.assertEqual(self.event.title, "Updated title")
@@ -76,11 +81,18 @@ class BookingConcurrencyTests(TransactionTestCase):
         self.organizer = User.objects.create_user(
             email="concurrent-organizer@example.com", role=User.Role.ORGANIZER
         )
-        self.users = [User.objects.create_user(email=f"concurrent-{index}@example.com") for index in range(2)]
+        self.users = [
+            User.objects.create_user(email=f"concurrent-{index}@example.com") for index in range(2)
+        ]
         self.event = Event.objects.create(
-            title="Concurrent event", description="Description", location="online",
+            title="Concurrent event",
+            description="Description",
+            location="online",
             starts_at=timezone.now() + timezone.timedelta(days=10),
-            price="10.00", total_seats=1, available_seats=1, organizer=self.organizer,
+            price="10.00",
+            total_seats=1,
+            available_seats=1,
+            organizer=self.organizer,
         )
 
     def run_concurrently(self, *actions):
@@ -121,20 +133,25 @@ class BookingConcurrencyTests(TransactionTestCase):
             client.force_authenticate(user=self.organizer)
             return client.patch(
                 reverse("event-detail", kwargs={"pk": self.event.pk}),
-                {"total_seats": 1}, format="json",
+                {"total_seats": 1},
+                format="json",
             ).status_code
 
         responses = self.run_concurrently(lambda: self.register(self.users[1]), reduce_capacity)
         self.assertIn(responses, ([201, 400], [400, 200]))
         self.event.refresh_from_db()
-        self.assertEqual(self.event.available_seats, self.event.total_seats - self.event.registrations.count())
+        self.assertEqual(
+            self.event.available_seats, self.event.total_seats - self.event.registrations.count()
+        )
 
     def test_concurrent_stale_cancellations_return_only_one_seat(self):
         self.assertEqual(self.register(self.users[0]), 201)
         registration = self.event.registrations.get()
 
         def cancel_stale():
-            stale = EventRegistration(pk=registration.pk, event_id=self.event.pk, user=self.users[0])
+            stale = EventRegistration(
+                pk=registration.pk, event_id=self.event.pk, user=self.users[0]
+            )
             try:
                 EventCancelRegistration().perform_destroy(stale)
                 return 200
@@ -156,13 +173,16 @@ class BookingConcurrencyTests(TransactionTestCase):
             client.force_authenticate(user=self.organizer)
             return client.patch(
                 reverse("event-detail", kwargs={"pk": self.event.pk}),
-                {"title": "Edited title", "total_seats": 4}, format="json",
+                {"title": "Edited title", "total_seats": 4},
+                format="json",
             ).status_code
 
         def cancel():
             client = APIClient()
             client.force_authenticate(user=self.users[0])
-            return client.delete(reverse("registration-cancel", kwargs={"pk": registration.pk})).status_code
+            return client.delete(
+                reverse("registration-cancel", kwargs={"pk": registration.pk})
+            ).status_code
 
         self.assertEqual(self.run_concurrently(edit_event, cancel), [200, 200])
         self.event.refresh_from_db()

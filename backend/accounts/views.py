@@ -1,13 +1,13 @@
-from datetime import datetime, timezone as datetime_timezone
+from datetime import UTC, datetime
 
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException, ValidationError
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
+from rest_framework.views import APIView
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import (
     BlacklistedToken,
@@ -66,12 +66,8 @@ class LogoutView(APIView):
     def revoke_access_token(self, request):
         access_token = request.auth
         jti = access_token[api_settings.JTI_CLAIM]
-        issued_at = datetime.fromtimestamp(
-            access_token["iat"], tz=datetime_timezone.utc
-        )
-        expires_at = datetime.fromtimestamp(
-            access_token["exp"], tz=datetime_timezone.utc
-        )
+        issued_at = datetime.fromtimestamp(access_token["iat"], tz=UTC)
+        expires_at = datetime.fromtimestamp(access_token["exp"], tz=UTC)
         outstanding_token, _ = OutstandingToken.objects.get_or_create(
             jti=jti,
             defaults={
@@ -88,13 +84,15 @@ class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({
-            "id": request.user.id,
-            "email": request.user.email,
-            "role": request.user.role,
-            "first_name": request.user.first_name,
-            "last_name": request.user.last_name,
-        })
+        return Response(
+            {
+                "id": request.user.id,
+                "email": request.user.email,
+                "role": request.user.role,
+                "first_name": request.user.first_name,
+                "last_name": request.user.last_name,
+            }
+        )
 
 
 class OrganizerRoleRequestListCreateView(APIView):
@@ -111,9 +109,7 @@ class OrganizerRoleRequestListCreateView(APIView):
         return super().get_throttles()
 
     def get(self, request):
-        requests = OrganizerRoleRequest.objects.select_related(
-            "user", "reviewed_by"
-        )
+        requests = OrganizerRoleRequest.objects.select_related("user", "reviewed_by")
         request_status = request.query_params.get("status")
         if request_status:
             if request_status not in OrganizerRoleRequest.Status.values:
@@ -128,15 +124,11 @@ class OrganizerRoleRequestListCreateView(APIView):
         with transaction.atomic():
             user = User.objects.select_for_update().get(pk=request.user.pk)
             if user.role != User.Role.CUSTOMER:
-                raise ValidationError(
-                    {"detail": "Only customers can request organizer access."}
-                )
+                raise ValidationError({"detail": "Only customers can request organizer access."})
             if OrganizerRoleRequest.objects.filter(
                 user=user, status=OrganizerRoleRequest.Status.PENDING
             ).exists():
-                raise ValidationError(
-                    {"detail": "You already have a pending organizer request."}
-                )
+                raise ValidationError({"detail": "You already have a pending organizer request."})
             role_request = serializer.save(user=user)
 
         return Response(
@@ -150,9 +142,9 @@ class MyOrganizerRoleRequestsView(generics.ListAPIView):
     serializer_class = OrganizerRoleRequestSerializer
 
     def get_queryset(self):
-        return OrganizerRoleRequest.objects.filter(
-            user=self.request.user
-        ).select_related("user", "reviewed_by")
+        return OrganizerRoleRequest.objects.filter(user=self.request.user).select_related(
+            "user", "reviewed_by"
+        )
 
 
 class Conflict(APIException):
@@ -194,9 +186,7 @@ class OrganizerRoleRequestDecisionView(APIView):
             )
             role_request.reviewed_at = timezone.now()
             role_request.reviewed_by = request.user
-            role_request.save(
-                update_fields=("status", "reviewed_at", "reviewed_by")
-            )
+            role_request.save(update_fields=("status", "reviewed_at", "reviewed_by"))
 
             if decision == "approve":
                 role_request.user.role = User.Role.ORGANIZER

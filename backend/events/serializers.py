@@ -108,9 +108,7 @@ class EventSerializer(EventDetailSerializer):
         starts_at = attrs.get("starts_at", getattr(self.instance, "starts_at", None))
         ends_at = attrs.get("ends_at", getattr(self.instance, "ends_at", None))
         if starts_at and ends_at and ends_at <= starts_at:
-            raise serializers.ValidationError(
-                {"ends_at": "End time must be after the start time."}
-            )
+            raise serializers.ValidationError({"ends_at": "End time must be after the start time."})
         return attrs
 
     def create(self, validated_data):
@@ -124,11 +122,7 @@ class EventSerializer(EventDetailSerializer):
             registered_count = instance.registrations.count()
             if capacity < registered_count:
                 raise serializers.ValidationError(
-                    {
-                        "total_seats": (
-                            "Capacity cannot be less than the number of registrations."
-                        )
-                    }
+                    {"total_seats": ("Capacity cannot be less than the number of registrations.")}
                 )
             validated_data["available_seats"] = capacity - registered_count
             return super().update(instance, validated_data)

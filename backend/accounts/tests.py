@@ -35,9 +35,7 @@ class RegisterTests(APITestCase):
         }
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(
-            User.objects.get(email="customer@example.com").role, "customer"
-        )
+        self.assertEqual(User.objects.get(email="customer@example.com").role, "customer")
 
     def test_register_duplicate_email(self):
         User.objects.create_user(email="dup@example.com", password="pass12345")
@@ -78,21 +76,14 @@ class RegisterTests(APITestCase):
             )
 
         self.assertTrue(
-            all(
-                response.status_code == status.HTTP_201_CREATED
-                for response in responses[:5]
-            )
+            all(response.status_code == status.HTTP_201_CREATED for response in responses[:5])
         )
-        self.assertEqual(
-            responses[5].status_code, status.HTTP_429_TOO_MANY_REQUESTS
-        )
+        self.assertEqual(responses[5].status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
 
 class LoginTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="login@example.com", password="TestPass123!"
-        )
+        self.user = User.objects.create_user(email="login@example.com", password="TestPass123!")
 
     def test_login_success(self):
         url = reverse("token_obtain_pair")
@@ -115,9 +106,7 @@ class LoginTests(APITestCase):
 
 class LogoutTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="logout@example.com", password="TestPass123!"
-        )
+        self.user = User.objects.create_user(email="logout@example.com", password="TestPass123!")
 
     def test_logout_blacklists_refresh_token(self):
         login_response = self.client.post(
@@ -172,9 +161,7 @@ class LogoutTests(APITestCase):
             {"email": other_user.email, "password": "TestPass123!"},
             format="json",
         )
-        self.client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {user_login.data['access']}"
-        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {user_login.data['access']}")
 
         response = self.client.post(
             reverse("token_blacklist"),
@@ -189,9 +176,7 @@ class LogoutTests(APITestCase):
 
 class ProfileTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="profile@example.com", password="TestPass123!"
-        )
+        self.user = User.objects.create_user(email="profile@example.com", password="TestPass123!")
 
     def test_profile_authenticated(self):
         self.client.force_authenticate(user=self.user)
@@ -237,20 +222,12 @@ class OrganizerRoleRequestTests(APITestCase):
     def test_organizer_role_requests_are_rate_limited(self):
         self.client.force_authenticate(user=self.user)
 
-        responses = [
-            self.client.post(self.url, {}, format="json") for _ in range(4)
-        ]
+        responses = [self.client.post(self.url, {}, format="json") for _ in range(4)]
 
         self.assertEqual(responses[0].status_code, status.HTTP_201_CREATED)
-        self.assertEqual(
-            responses[1].status_code, status.HTTP_400_BAD_REQUEST
-        )
-        self.assertEqual(
-            responses[2].status_code, status.HTTP_400_BAD_REQUEST
-        )
-        self.assertEqual(
-            responses[3].status_code, status.HTTP_429_TOO_MANY_REQUESTS
-        )
+        self.assertEqual(responses[1].status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(responses[2].status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(responses[3].status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
     def test_unauthenticated_user_cannot_request_organizer_role(self):
         response = self.client.post(self.url, {}, format="json")

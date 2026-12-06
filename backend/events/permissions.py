@@ -4,11 +4,7 @@ from accounts.permissions import get_normalized_role, is_admin
 
 
 def can_manage_event(user, event):
-    return bool(
-        user
-        and user.is_authenticated
-        and (is_admin(user) or event.organizer == user)
-    )
+    return bool(user and user.is_authenticated and (is_admin(user) or event.organizer == user))
 
 
 def can_manage_events(user):
@@ -18,7 +14,6 @@ def can_manage_events(user):
 
 
 class IsOrganizerOrAdminOrReadOnly(permissions.BasePermission):
-
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
             return True
