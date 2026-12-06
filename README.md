@@ -1,5 +1,7 @@
 # Concert Town
 
+[![CI](https://github.com/MateuszRuszczynski/concert-town-app/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/MateuszRuszczynski/concert-town-app/actions/workflows/ci.yml)
+
 Concert Town is an application for discovering, organizing, and attending events.
 Users can browse events, register for events, manage events they organize, and view
 event participants when they are authorized to do so.
@@ -330,6 +332,20 @@ docker compose up -d db
 POSTGRES_HOST=localhost python manage.py test
 POSTGRES_HOST=localhost coverage run manage.py test && coverage report
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and `develop` and on
+pull requests:
+
+- **backend**: `ruff check`, `ruff format --check`, a check that no migrations are
+  missing, the test suite with coverage (PostgreSQL 15 and Redis 7 as service
+  containers, 90% coverage threshold), and `pip-audit` on the pinned
+  dependencies;
+- **frontend**: `npm ci`, ESLint and a production build;
+- **docker**: builds the backend image.
+
+Dependabot proposes weekly updates for pip, npm, GitHub Actions and Docker.
 
 ## Code quality tooling
 
