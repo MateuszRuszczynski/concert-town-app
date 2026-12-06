@@ -20,7 +20,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
     def get_token(cls, user):
         token = super().get_token(user)
-        token["role"] = str(user.role).strip().lower()
+        token["role"] = user.role
         return token
 
     def validate(self, attrs):

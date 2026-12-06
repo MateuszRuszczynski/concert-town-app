@@ -150,20 +150,6 @@ class EventCreationPermissionTests(APITestCase):
         self.assertEqual(response.data["organizer_id"], self.organizer.id)
         self.assertEqual(access_token["role"], User.Role.ORGANIZER)
 
-    def test_legacy_organizer_role_format_is_normalized(self):
-        self.organizer.role = " Organizer "
-        self.organizer.save(update_fields=["role"])
-        login_response = self.client.post(
-            reverse("token_obtain_pair"),
-            {"email": self.organizer.email, "password": "Password123!"},
-            format="json",
-        )
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}")
-
-        response = self.client.post(reverse("event-list"), self.event_data, format="json")
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-
     def test_customer_cannot_create_event_with_jwt_access_token(self):
         customer = User.objects.create_user(
             email="event-customer@example.com",

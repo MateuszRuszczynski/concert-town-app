@@ -1,22 +1,15 @@
 from rest_framework.permissions import BasePermission
 
-
-def get_normalized_role(user):
-    role = getattr(user, "role", "")
-    if hasattr(role, "value"):
-        role = role.value
-    return str(role).strip().lower()
+from accounts.models import User
 
 
 def is_admin(user):
-    return (
-        get_normalized_role(user) == "admin"
-        or getattr(user, "is_staff", False)
-        or getattr(user, "is_superuser", False)
+    return bool(
+        user.is_authenticated
+        and (user.role == User.Role.ADMIN or user.is_staff or user.is_superuser)
     )
 
 
 class IsAdminRoleOrStaff(BasePermission):
     def has_permission(self, request, view):
-        user = request.user
-        return bool(user and user.is_authenticated and is_admin(user))
+        return is_admin(request.user)

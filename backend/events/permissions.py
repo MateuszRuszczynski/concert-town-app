@@ -1,6 +1,7 @@
 from rest_framework import permissions
 
-from accounts.permissions import get_normalized_role, is_admin
+from accounts.models import User
+from accounts.permissions import is_admin
 
 
 def can_manage_event(user, event):
@@ -10,7 +11,7 @@ def can_manage_event(user, event):
 def can_manage_events(user):
     if not (user and user.is_authenticated):
         return False
-    return get_normalized_role(user) == "organizer" or is_admin(user)
+    return user.role == User.Role.ORGANIZER or is_admin(user)
 
 
 class IsOrganizerOrAdminOrReadOnly(permissions.BasePermission):
