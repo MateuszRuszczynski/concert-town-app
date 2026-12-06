@@ -277,6 +277,9 @@ Backend configuration is read from `backend/.env`:
 | `POSTGRES_PASSWORD` | PostgreSQL password                                            |
 | `POSTGRES_HOST`     | PostgreSQL host (`db` in Compose; use `localhost` outside it)  |
 | `POSTGRES_PORT`     | PostgreSQL port                                                |
+| `LOG_LEVEL`         | Root log level (`INFO` by default)                             |
+| `LOG_FORMAT`        | `json` (default) or `text` for readable local logs             |
+| `SENTRY_DSN`        | Enables Sentry error reporting when set                        |
 | `REDIS_URL`         | Redis connection URL; empty uses an in-process cache           |
 | `EVENT_LIST_CACHE_TTL` | Seconds the public event list stays cached (0 disables)     |
 
@@ -332,6 +335,22 @@ docker compose up -d db
 POSTGRES_HOST=localhost python manage.py test
 POSTGRES_HOST=localhost coverage run manage.py test && coverage report
 ```
+
+## Observability
+
+- **Logs** are written to stdout as one JSON object per line (`LOG_FORMAT=text`
+  for human-readable output). Every record carries the `request_id` of the HTTP
+  request that produced it.
+- **Request IDs**: the `X-Request-ID` request header is reused when valid,
+  otherwise generated. It is returned in the response so a single request can be
+  followed through the logs.
+- **Health checks**: `GET /health/live/` reports that the process is running;
+  `GET /health/ready/` also checks PostgreSQL and the cache and returns `503`
+  when either is unavailable. Both skip authentication, throttling and the HTTPS
+  redirect, and the Compose `web` service uses `/health/ready/` as its healthcheck.
+- **Errors**: set `SENTRY_DSN` (and optionally `SENTRY_ENVIRONMENT`,
+  `SENTRY_TRACES_SAMPLE_RATE`) to report unhandled exceptions to Sentry. Personal
+  data is not sent.
 
 ## Continuous integration
 
