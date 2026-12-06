@@ -14,3 +14,4 @@ whitenoise==6.9.0
 python-json-logger==4.2.0
 sentry-sdk==3.0.2
 celery==5.7.0
+django-storages[s3]==1.14.6
