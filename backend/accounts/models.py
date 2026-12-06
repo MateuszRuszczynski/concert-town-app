@@ -60,6 +60,12 @@ class User(AbstractUser):
 
     class Meta:
         db_table = "users"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(role__in=["customer", "organizer", "admin"]),
+                name="user_role_valid",
+            ),
+        ]
 
     def __str__(self):
         return self.email
