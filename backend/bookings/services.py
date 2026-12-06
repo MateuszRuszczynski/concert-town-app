@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 from events.models import Event
 
 from .models import EventRegistration
+from .tasks import send_registration_confirmation
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ def register_user(event_id, user):
         registration = EventRegistration.objects.create(event=event, user=user)
         event.available_seats -= 1
         event.save(update_fields=["available_seats"])
+        transaction.on_commit(lambda: send_registration_confirmation.delay(registration.pk))
     logger.info(
         "registration created",
         extra={"event_id": event.pk, "user_id": user.pk, "available_seats": event.available_seats},
