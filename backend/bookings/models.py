@@ -16,8 +16,15 @@ class EventRegistration(models.Model):
     registered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("event", "user")
         ordering = ["-registered_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "user"], name="unique_registration_per_event_user"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["user", "-registered_at"], name="registration_user_recent_idx"),
+        ]
         verbose_name = "Event Registration"
         verbose_name_plural = "Event Registrations"
 
