@@ -1,4 +1,5 @@
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -79,13 +80,28 @@ DATABASES = {
     }
 }
 
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "unique-snowflake",
-    }
-}
+REDIS_URL = os.getenv("REDIS_URL", "")
 
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+            "KEY_PREFIX": "concert-town",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "concert-town",
+        }
+    }
+
+TESTING = "test" in sys.argv
+
+EVENT_LIST_CACHE_TTL = 0 if TESTING else int(os.getenv("EVENT_LIST_CACHE_TTL", "60"))
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -140,8 +156,8 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "100/day",
-        "user": "1000/day",
+        "anon": "1000/hour",
+        "user": "5000/hour",
         "register": "5/hour",
         "booking_create": "10/hour",
         "organizer_request": "3/day",
