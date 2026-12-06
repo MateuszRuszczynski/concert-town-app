@@ -11,6 +11,8 @@ repos:
       - id: check-added-large-files
         args: ["--maxkb=1024"]
       - id: detect-private-key
+      - id: detect-aws-credentials
+        args: ["--allow-missing-credentials"]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
