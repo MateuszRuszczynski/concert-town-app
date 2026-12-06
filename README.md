@@ -78,8 +78,9 @@ Authentication endpoints (see `/api/docs/` for the full interactive OpenAPI docs
 
 ## Testing
 
-- Django `APITestCase`
+- Django `APITestCase` / `TransactionTestCase` (including concurrency tests)
 - Django test runner
+- `coverage` (branch coverage, minimum 90%)
 
 # Project Structure
 
@@ -299,6 +300,18 @@ shared across multiple workers or application instances. Use a shared cache such
 as Redis for multi-worker deployments.
 
 ---
+
+## Running the tests
+
+Tests need PostgreSQL (the same engine as production). Start only the database
+and run the suite from the host:
+
+```bash
+cd backend
+docker compose up -d db
+POSTGRES_HOST=localhost python manage.py test
+POSTGRES_HOST=localhost coverage run manage.py test && coverage report
+```
 
 ## Code quality tooling
 
