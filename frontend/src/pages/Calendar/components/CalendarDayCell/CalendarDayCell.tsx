@@ -1,10 +1,6 @@
 //#region imports
 import cn from 'classnames';
-<<<<<<< HEAD
-import { useMemo, type FC } from 'react';
-=======
 import { type FC } from 'react';
->>>>>>> 8be5946b38da1b9091a7d63f8d07dc39530a5934
 import { Link } from 'react-router';
 import type { EventDetails } from '../../../../types/events';
 import { isToday } from '../../utils/isToday';
