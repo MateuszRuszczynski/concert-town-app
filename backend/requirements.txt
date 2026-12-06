@@ -36,12 +36,16 @@ djangorestframework-simplejwt==5.5.1
     # via -r requirements.in
 drf-spectacular==0.30.0
     # via -r requirements.in
+gunicorn==23.0.0
+    # via -r requirements.in
 inflection==0.5.1
     # via drf-spectacular
 jsonschema==4.26.0
     # via drf-spectacular
 jsonschema-specifications==2025.9.1
     # via jsonschema
+packaging==26.4
+    # via gunicorn
 pillow==12.3.0
     # via -r requirements.in
 psycopg2-binary==2.9.12
@@ -70,3 +74,5 @@ typing-extensions==4.16.0
     # via referencing
 uritemplate==4.2.0
     # via drf-spectacular
+whitenoise==6.9.0
+    # via -r requirements.in
