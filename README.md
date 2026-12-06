@@ -257,6 +257,7 @@ The current Compose configuration provides these local services:
 | -------- | ----------------------- | ------------------------- |
 | `web`    | `http://localhost:8000` | Django development server |
 | `db`     | `localhost:5432`        | PostgreSQL database       |
+| `redis`  | `localhost:6379`        | Cache and throttle state  |
 | frontend | `http://localhost:5173` | Vite development server   |
 
 Backend configuration is read from `backend/.env`:
@@ -272,6 +273,8 @@ Backend configuration is read from `backend/.env`:
 | `POSTGRES_PASSWORD` | PostgreSQL password                                            |
 | `POSTGRES_HOST`     | PostgreSQL host (`db` in Compose; use `localhost` outside it)  |
 | `POSTGRES_PORT`     | PostgreSQL port                                                |
+| `REDIS_URL`         | Redis connection URL; empty uses an in-process cache           |
+| `EVENT_LIST_CACHE_TTL` | Seconds the public event list stays cached (0 disables)     |
 
 When running Django directly on your host, set `POSTGRES_HOST=localhost` in
 `backend/.env`; use `POSTGRES_HOST=db` when starting the Compose stack.
@@ -289,15 +292,21 @@ user-uploaded media.
 
 ## API rate limits
 
-The API applies broad anonymous and authenticated quotas, with stricter limits
-for account registration (5/hour per IP), event bookings (10/hour per user),
-and organizer-role requests (3/day per user). Login has its own limit of 20
-attempts per minute per IP.
+The API applies per-hour quotas to anonymous (1000/hour per IP) and authenticated
+(5000/hour per user) clients, with stricter limits for account registration
+(5/hour per IP), event bookings (10/hour per user), and organizer-role requests
+(3/day per user). Login has its own limit of 20 attempts per minute per IP.
 
-The configured local-memory cache stores throttle state in each process. It is
-appropriate for the single-process development server, but limits will not be
-shared across multiple workers or application instances. Use a shared cache such
-as Redis for multi-worker deployments.
+Throttle counters live in the Django cache. With `REDIS_URL` set (the default in
+Docker Compose) they are shared by all workers and instances. Without it the
+cache is in-process memory, which is only suitable for a single development
+process.
+
+## Event list caching
+
+`GET /api/events/` responses are cached for `EVENT_LIST_CACHE_TTL` seconds and
+served without touching the database. Any change to an event, a category, or a
+registration bumps a cache version, so stale lists are never served.
 
 ---
 
