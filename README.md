@@ -7,8 +7,9 @@ Users can browse events, register for events, manage events they organize, and v
 event participants when they are authorized to do so.
 
 The repository contains a Django REST API and a Vite-powered React frontend. The
-project is being developed incrementally, so some frontend event workflows are
-still backed by local storage while the backend API continues to grow.
+frontend talks to the API for authentication, events, registrations and
+organizer requests; browser local storage only keeps the session tokens and the
+theme preference.
 
 # About the Project
 
@@ -282,6 +283,8 @@ Backend configuration is read from `backend/.env`:
 | `LOG_LEVEL`         | Root log level (`INFO` by default)                             |
 | `LOG_FORMAT`        | `json` (default) or `text` for readable local logs             |
 | `SENTRY_DSN`        | Enables Sentry error reporting when set                        |
+| `RUN_MIGRATIONS`    | `true` makes the container run `migrate` before starting      |
+| `AWS_STORAGE_BUCKET_NAME` | Enables S3-compatible storage for uploaded images        |
 | `CELERY_BROKER_URL` | Celery broker (Redis); empty runs tasks inline in the web process |
 | `EMAIL_BACKEND`     | Django e-mail backend; console by default, use SMTP in production |
 | `DEFAULT_FROM_EMAIL` | Sender address of outgoing e-mails                            |
@@ -374,6 +377,15 @@ variables to use an SMTP server.
 - **Errors**: set `SENTRY_DSN` (and optionally `SENTRY_ENVIRONMENT`,
   `SENTRY_TRACES_SAMPLE_RATE`) to report unhandled exceptions to Sentry. Personal
   data is not sent.
+
+## Deployment
+
+The target is AWS on a free account: one EC2 instance running the Docker stack
+(Caddy for HTTPS, Gunicorn, Celery worker and beat, Redis), RDS PostgreSQL, S3
+for uploaded images, and the frontend on GitHub Pages
+(`.github/workflows/deploy-frontend.yml`, using the repository variable
+`API_BASE_URL`). The step-by-step guides live in `learn/14a` to `14f`; this
+section will be filled in as the infrastructure is built.
 
 ## Continuous integration
 
