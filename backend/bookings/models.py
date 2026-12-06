@@ -14,6 +14,7 @@ class EventRegistration(models.Model):
         related_name="registrations",
     )
     registered_at = models.DateTimeField(auto_now_add=True)
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-registered_at"]
