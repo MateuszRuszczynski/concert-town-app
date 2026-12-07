@@ -6,9 +6,9 @@ from django.core import mail
 from django.db import transaction
 from django.test import TestCase, override_settings
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
 
 from bookings import services, tasks
+from bookings.exceptions import BookingNotAllowed
 from bookings.models import EventRegistration
 from events.models import Event
 
@@ -69,7 +69,7 @@ class RegistrationConfirmationTests(TaskTestCase):
         event = self.make_event(hours=-1)
 
         with self.captureOnCommitCallbacks(execute=True):
-            with self.assertRaises(ValidationError):
+            with self.assertRaises(BookingNotAllowed):
                 services.register_user(event.pk, self.attendee)
 
         self.assertEqual(mail.outbox, [])

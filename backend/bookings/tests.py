@@ -78,8 +78,8 @@ class EventRegistrationTests(APITestCase):
         responses = [self.client.post(self.url, {"event_id": self.event.id}) for _ in range(11)]
 
         self.assertEqual(responses[0].status_code, status.HTTP_201_CREATED)
-        self.assertEqual(responses[1].status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(responses[9].status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(responses[1].status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(responses[9].status_code, status.HTTP_409_CONFLICT)
         self.assertEqual(responses[10].status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
     def test_organizer_can_view_participant_list(self):
@@ -148,8 +148,8 @@ class EventRegistrationTests(APITestCase):
         self.client.post(self.url, {"event_id": self.event.id})
         response = self.client.post(self.url, {"event_id": self.event.id})
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("You are already registered", str(response.data))
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data, {"detail": "You are already registered for this event."})
 
     def test_cannot_register_when_event_is_full(self):
         self.event.available_seats = 0
@@ -158,8 +158,8 @@ class EventRegistrationTests(APITestCase):
 
         response = self.client.post(self.url, {"event_id": self.event.id})
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("Event is fully booked", str(response.data))
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data, {"detail": "Event is fully booked."})
 
     def test_cannot_register_for_inactive_event(self):
         self.event.is_active = False

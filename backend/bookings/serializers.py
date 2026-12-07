@@ -26,9 +26,5 @@ class EventRegistrationSerializer(serializers.ModelSerializer):
         fields = ["id", "event", "event_id", "user", "registered_at"]
         read_only_fields = ["id", "event", "user", "registered_at"]
 
-    def validate(self, attrs):
-        services.validate_event_availability(attrs["event"], self.context["request"].user)
-        return attrs
-
     def create(self, validated_data):
         return services.register_user(validated_data["event"].id, self.context["request"].user)

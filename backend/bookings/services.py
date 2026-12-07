@@ -3,10 +3,10 @@ import logging
 from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
 
 from events.models import Event
 
+from .exceptions import BookingConflict, BookingNotAllowed
 from .models import EventRegistration
 from .tasks import send_registration_confirmation
 
@@ -15,19 +15,19 @@ logger = logging.getLogger(__name__)
 
 def validate_event_availability(event, user):
     if not event.is_active:
-        raise ValidationError("Event is not active.")
+        raise BookingNotAllowed("Event is not active.")
 
     if event.starts_at <= timezone.now():
-        raise ValidationError("Event registration is closed.")
-
-    if event.available_seats <= 0:
-        raise ValidationError("Event is fully booked.")
+        raise BookingNotAllowed("Event registration is closed.")
 
     if event.organizer_id == user.id:
-        raise ValidationError("You cannot register for an event you organize.")
+        raise BookingNotAllowed("You cannot register for an event you organize.")
 
     if EventRegistration.objects.filter(event=event, user=user).exists():
-        raise ValidationError("You are already registered for this event.")
+        raise BookingConflict("You are already registered for this event.")
+
+    if event.available_seats <= 0:
+        raise BookingConflict("Event is fully booked.")
 
 
 def register_user(event_id, user):
@@ -54,7 +54,7 @@ def cancel_registration(registration_id, event_id):
         if registration is None:
             raise Http404
         if event.starts_at <= timezone.now():
-            raise ValidationError("Registration cannot be canceled after the event has started.")
+            raise BookingNotAllowed("Registration cannot be canceled after the event has started.")
         registration.delete()
     logger.info(
         "registration canceled", extra={"event_id": event_id, "registration_id": registration_id}

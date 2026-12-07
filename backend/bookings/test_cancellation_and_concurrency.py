@@ -51,6 +51,10 @@ class CancellationReviewTests(APITestCase):
                 Event.objects.filter(pk=self.event.pk).update(starts_at=timezone.now() + delta)
                 response = self.client.delete(self.url)
                 self.assertEqual(response.status_code, 400, response.data)
+                self.assertEqual(
+                    response.data,
+                    {"detail": "Registration cannot be canceled after the event has started."},
+                )
                 self.assertTrue(EventRegistration.objects.filter(pk=self.registration.pk).exists())
                 self.event.refresh_from_db()
                 self.assertEqual(self.event.available_seats, 1)
@@ -101,7 +105,7 @@ class BookingConcurrencyTests(ConcurrentActionsMixin, TransactionTestCase):
         responses = self.run_concurrently(
             lambda: self.register(self.users[0]), lambda: self.register(self.users[1])
         )
-        self.assertCountEqual(responses, [201, 400])
+        self.assertCountEqual(responses, [201, 409])
         self.event.refresh_from_db()
         self.assertEqual(self.event.available_seats, 0)
         self.assertEqual(self.event.registrations.count(), 1)
@@ -120,7 +124,7 @@ class BookingConcurrencyTests(ConcurrentActionsMixin, TransactionTestCase):
             ).status_code
 
         responses = self.run_concurrently(lambda: self.register(self.users[1]), reduce_capacity)
-        self.assertIn(responses, ([201, 400], [400, 200]))
+        self.assertIn(responses, ([201, 400], [409, 200]))
         self.event.refresh_from_db()
         self.assertEqual(
             self.event.available_seats, self.event.total_seats - self.event.registrations.count()

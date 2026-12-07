@@ -56,7 +56,7 @@ class BookingStressTests(ConcurrentActionsMixin, TransactionTestCase):
         )
 
         self.assertEqual(responses.count(201), self.SEATS)
-        self.assertEqual(responses.count(400), self.CONTENDERS - self.SEATS)
+        self.assertEqual(responses.count(409), self.CONTENDERS - self.SEATS)
         self.assert_counter_matches_registrations()
         self.assertEqual(self.event.available_seats, 0)
 
@@ -67,7 +67,7 @@ class BookingStressTests(ConcurrentActionsMixin, TransactionTestCase):
             lambda: self.register_via_api(user), lambda: self.register_via_api(user)
         )
 
-        self.assertCountEqual(responses, [201, 400])
+        self.assertCountEqual(responses, [201, 409])
         self.assertEqual(EventRegistration.objects.filter(event=self.event, user=user).count(), 1)
         self.assert_counter_matches_registrations()
         self.assertEqual(self.event.available_seats, self.SEATS - 1)
@@ -87,7 +87,7 @@ class BookingStressTests(ConcurrentActionsMixin, TransactionTestCase):
         results = self.run_concurrently(cancel, lambda: self.register_via_api(newcomer))
 
         self.assertEqual(results[0], "canceled")
-        self.assertIn(results[1], (201, 400))
+        self.assertIn(results[1], (201, 409))
         self.assert_counter_matches_registrations()
         self.assertEqual(self.event.registrations.count(), int(results[1] == 201))
 
