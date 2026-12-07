@@ -11,6 +11,43 @@ frontend talks to the API for authentication, events, registrations and
 organizer requests; browser local storage only keeps the session tokens and the
 theme preference.
 
+**Live demo:** [application](https://mateuszruszczynski.github.io/concert-town-app/) ·
+[API docs](https://concert-town.duckdns.org/api/docs/) ·
+[health check](https://concert-town.duckdns.org/health/ready/)
+
+# Architecture
+
+```mermaid
+flowchart LR
+    user([Browser]) --> pages[GitHub Pages<br/>React]
+    user -->|HTTPS| caddy
+
+    subgraph ec2[EC2, Docker Compose]
+        caddy[Caddy] --> web[Gunicorn<br/>Django REST]
+        web --> redis[(Redis)]
+        redis --> worker[Celery worker + beat]
+    end
+
+    web --> rds[(RDS PostgreSQL)]
+    web --> s3[(S3 images)]
+    worker --> rds
+    worker --> ses[Amazon SES]
+
+    gha[GitHub Actions] -->|image| ecr[(ECR)]
+    gha -->|SSM command| ec2
+    ecr --> ec2
+```
+
+## Engineering highlights
+
+- **No overbooking:** the event row is locked while seats are counted, and
+  concurrency tests cover parallel bookings.
+- **E-mails outside the request:** queued after the transaction commits, retried
+  with backoff.
+- **No stored AWS keys:** GitHub Actions uses OIDC, the server uses an IAM role.
+- **Traceable releases:** every image is tagged with its commit SHA.
+- **Observability:** JSON logs with request IDs and readiness checks.
+
 # About the Project
 
 Concert Town supports three user roles:
@@ -76,8 +113,10 @@ Authentication endpoints (see `/api/docs/` for the full interactive OpenAPI docs
 
 ## Infrastructure
 
-- Docker
-- Docker Compose
+- Docker and Docker Compose
+- AWS: EC2, RDS, S3, ECR, SES, SSM, IAM
+- GitHub Actions (CI/CD)
+- Redis and Celery
 
 ## Testing
 
@@ -286,7 +325,8 @@ Backend configuration is read from `backend/.env`:
 | `RUN_MIGRATIONS`    | `true` makes the container run `migrate` before starting      |
 | `AWS_STORAGE_BUCKET_NAME` | Enables S3-compatible storage for uploaded images        |
 | `CELERY_BROKER_URL` | Celery broker (Redis); empty runs tasks inline in the web process |
-| `EMAIL_BACKEND`     | Django e-mail backend; console by default, use SMTP in production |
+| `EMAIL_BACKEND`     | Django e-mail backend; console by default, Amazon SES in production |
+| `AWS_SES_REGION_NAME` | SES region (`eu-north-1` by default) |
 | `DEFAULT_FROM_EMAIL` | Sender address of outgoing e-mails                            |
 | `REMINDER_WINDOW_HOURS` | How long before an event reminders are sent (24)           |
 | `REDIS_URL`         | Redis connection URL; empty uses an in-process cache           |
@@ -359,8 +399,9 @@ HTTP request:
 
 Docker Compose starts `worker` and `beat` automatically. Without
 `CELERY_BROKER_URL` (plain `runserver`, tests) tasks run inline. By default
-e-mails are printed to the worker log; set `EMAIL_BACKEND` and the `EMAIL_*`
-variables to use an SMTP server.
+e-mails are printed to the worker log. Production uses Amazon SES
+(`EMAIL_BACKEND=django_ses.SESBackend`) with the instance IAM role; an SMTP
+server can be configured with the `EMAIL_*` variables instead.
 
 ## Observability
 
@@ -380,12 +421,32 @@ variables to use an SMTP server.
 
 ## Deployment
 
-The target is AWS on a free account: one EC2 instance running the Docker stack
-(Caddy for HTTPS, Gunicorn, Celery worker and beat, Redis), RDS PostgreSQL, S3
-for uploaded images, and the frontend on GitHub Pages
-(`.github/workflows/deploy-frontend.yml`, using the repository variable
-`API_BASE_URL`). The step-by-step guides live in `learn/14a` to `14f`; this
-section will be filled in as the infrastructure is built.
+The backend runs in AWS (`eu-north-1`): one EC2 instance with Caddy (HTTPS),
+Gunicorn, a Celery worker with beat and Redis, plus RDS PostgreSQL, S3 for
+uploaded images and SES for e-mail. Configuration and secrets come from SSM
+Parameter Store. The frontend is published to GitHub Pages by
+`.github/workflows/deploy-frontend.yml`.
+
+A push to `main` that touches the backend or deployment files runs
+`.github/workflows/deploy-backend.yml`:
+
+1. the CI workflow;
+2. an image build pushed to ECR, tagged with the commit SHA;
+3. `deploy/deploy.sh` on the server, started through SSM Run Command.
+
+To roll back, run the workflow manually with the full SHA of an earlier image.
+This does not revert migrations or data, and has not yet been exercised in
+production. RDS keeps automated backups for 7 days.
+
+The workflow needs the repository variables `AWS_ROLE_ARN`, `ECR_REPOSITORY` and
+`EC2_INSTANCE_ID`.
+
+### Known limitations
+
+- A single instance: a release can cause a short interruption.
+- A failed deployment is not rolled back automatically.
+- SES is in sandbox mode, so e-mails reach only verified addresses.
+- AWS resources were created in the console, not as code.
 
 ## Continuous integration
 
