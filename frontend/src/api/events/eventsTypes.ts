@@ -49,5 +49,6 @@ export interface GetEventsParams {
   ordering?: string;
   search?: string;
   is_active?: boolean;
+  upcoming?: boolean;
   page?: number;
 }

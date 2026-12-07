@@ -2,7 +2,7 @@
 import { useSearchParams } from 'react-router';
 import { useUpdateSearchParam } from '../../../hooks/useUpdateSearchParam';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
-import type { SortBy } from '../utils/sortOptions';
+import { SORT_ORDERING, type SortBy } from '../utils/sortOptions';
 import { useEventsList } from '../../../api/queries/events/useEventsQueries';
 //#endregion
 
@@ -35,7 +35,8 @@ export function useEventFilters () {
   const { data, isLoading, error } = useEventsList({
     search: debouncedSearchQuery || undefined,
     category: categorySlug || undefined,
-    ordering: sortBy,
+    ordering: SORT_ORDERING[sortBy],
+    upcoming: true,
     page
   });
 
