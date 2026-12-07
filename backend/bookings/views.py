@@ -43,7 +43,7 @@ class UserEventRegistrationListView(generics.ListAPIView):
         if getattr(self, "swagger_fake_view", False):
             return EventRegistration.objects.none()
         return EventRegistration.objects.filter(user=self.request.user).select_related(
-            "event", "user"
+            "event__category", "user"
         )
 
 
@@ -57,7 +57,9 @@ class EventParticipantListView(generics.ListAPIView):
         event = get_object_or_404(Event, pk=self.kwargs["event_id"])
         if not can_manage_event(self.request.user, event):
             raise PermissionDenied("You are not authorized to view participants for this event.")
-        return EventRegistration.objects.filter(event=event).select_related("event", "user")
+        return EventRegistration.objects.filter(event=event).select_related(
+            "event__category", "user"
+        )
 
 
 class EventCancelRegistration(generics.DestroyAPIView):
