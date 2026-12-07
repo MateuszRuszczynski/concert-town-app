@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import AccessToken
 
+from accounts.demo import DEMO_ORGANIZER_EMAIL
 from events.models import Category, Event
 
 User = get_user_model()
@@ -269,12 +270,12 @@ class SeedDataTests(APITestCase):
     def test_seed_data_matches_current_event_model(self):
         call_command("seed_data", stdout=StringIO())
 
-        seeded_events = Event.objects.filter(organizer__email="admin@example.com")
+        seeded_events = Event.objects.filter(organizer__email=DEMO_ORGANIZER_EMAIL)
         category_slugs = set(Category.objects.values_list("slug", flat=True))
         active_category_slugs = set(
             seeded_events.filter(is_active=True).values_list("category__slug", flat=True)
         )
-        organizer = User.objects.get(email="admin@example.com")
+        organizer = User.objects.get(email=DEMO_ORGANIZER_EMAIL)
 
         self.assertEqual(seeded_events.count(), 11)
         self.assertEqual(seeded_events.filter(is_active=True).count(), 9)
@@ -291,9 +292,9 @@ class SeedDataTests(APITestCase):
             },
         )
         self.assertEqual(active_category_slugs, category_slugs)
-        self.assertEqual(organizer.role, User.Role.ADMIN)
-        self.assertTrue(organizer.is_staff)
-        self.assertTrue(organizer.is_superuser)
+        self.assertEqual(organizer.role, User.Role.ORGANIZER)
+        self.assertFalse(organizer.is_staff)
+        self.assertFalse(organizer.is_superuser)
 
         for event in seeded_events:
             self.assertIsNotNone(event.starts_at)
@@ -310,5 +311,5 @@ class SeedDataTests(APITestCase):
         call_command("seed_data", stdout=StringIO())
         call_command("seed_data", stdout=StringIO())
 
-        self.assertEqual(Event.objects.filter(organizer__email="admin@example.com").count(), 11)
+        self.assertEqual(Event.objects.filter(organizer__email=DEMO_ORGANIZER_EMAIL).count(), 11)
         self.assertEqual(Category.objects.count(), 6)

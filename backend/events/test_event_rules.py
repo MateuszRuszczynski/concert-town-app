@@ -290,7 +290,7 @@ class EventReviewTests(APITestCase):
 
     def test_seed_rerun_preserves_bookings_and_recomputes_seats(self):
         call_command("seed_data", stdout=StringIO())
-        event = Event.objects.get(title="Kyiv Rock Festival 2026")
+        event = Event.objects.get(title="Odesa Jazz Night")
         registration = EventRegistration.objects.create(event=event, user=self.attendee)
         call_command("seed_data", stdout=StringIO())
         event.refresh_from_db()

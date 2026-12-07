@@ -3,6 +3,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -289,9 +290,15 @@ CELERY_BEAT_SCHEDULE = {
         "task": "bookings.tasks.dispatch_event_reminders",
         "schedule": 3600.0,
     },
+    "refresh-demo-data": {
+        "task": "events.tasks.refresh_demo_data",
+        "schedule": crontab(hour=3, minute=0),
+    },
 }
 
 REMINDER_WINDOW_HOURS = int(os.getenv("REMINDER_WINDOW_HOURS", "24"))
+
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "")
 
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")

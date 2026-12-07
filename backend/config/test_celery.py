@@ -49,3 +49,8 @@ class CeleryConfigurationTests(SimpleTestCase):
         entry = settings.CELERY_BEAT_SCHEDULE["dispatch-event-reminders"]
 
         self.assertEqual(entry["task"], "bookings.tasks.dispatch_event_reminders")
+
+    def test_demo_refresh_is_scheduled(self):
+        entry = settings.CELERY_BEAT_SCHEDULE["refresh-demo-data"]
+
+        self.assertEqual(entry["task"], "events.tasks.refresh_demo_data")

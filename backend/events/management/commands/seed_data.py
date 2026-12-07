@@ -1,36 +1,56 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.demo import DEMO_CUSTOMER_EMAIL, DEMO_ORGANIZER_EMAIL
+from bookings.models import EventRegistration
 from events.models import Category, Event
+from events.services import remaining_seats
 
 User = get_user_model()
 
+DEMO_CUSTOMER_EVENTS = {"Kyiv Rock Festival", "Design Systems Workshop"}
+
 
 class Command(BaseCommand):
-    help = "Seeds the database with initial categories and events for testing."
+    help = "Creates or refreshes the demo accounts, categories and events."
+
+    def demo_account(self, email, role, last_name):
+        user, _ = User.objects.update_or_create(
+            email=email,
+            defaults={
+                "first_name": "Demo",
+                "last_name": last_name,
+                "role": role,
+                "is_active": True,
+                "is_staff": False,
+                "is_superuser": False,
+            },
+        )
+        if settings.DEMO_PASSWORD:
+            user.set_password(settings.DEMO_PASSWORD)
+        else:
+            user.set_unusable_password()
+        user.save(update_fields=["password"])
+        return user
+
+    def register_demo_customer(self, event, customer):
+        _, created = EventRegistration.objects.get_or_create(event=event, user=customer)
+        if created:
+            event.available_seats -= 1
+            event.save(update_fields=["available_seats"])
 
     @transaction.atomic
     def handle(self, *args, **options):
         self.stdout.write("Seeding data...")
 
-        organizer, created = User.objects.update_or_create(
-            email="admin@example.com",
-            defaults={
-                "first_name": "Concert",
-                "last_name": "Town",
-                "role": User.Role.ADMIN,
-                "is_staff": True,
-                "is_superuser": True,
-            },
-        )
-        if created:
-            organizer.set_unusable_password()
-            organizer.save(update_fields=["password"])
+        organizer = self.demo_account(DEMO_ORGANIZER_EMAIL, User.Role.ORGANIZER, "Organizer")
+        customer = self.demo_account(DEMO_CUSTOMER_EMAIL, User.Role.CUSTOMER, "Customer")
 
         categories_data = [
             {"name": "Conference", "slug": "conference"},
@@ -52,7 +72,7 @@ class Command(BaseCommand):
         now = timezone.now()
         events_data = [
             {
-                "title": "Kyiv Rock Festival 2026",
+                "title": "Kyiv Rock Festival",
                 "description": (
                     "A large open-air rock festival featuring Ukrainian and international bands."
                 ),
@@ -120,7 +140,7 @@ class Command(BaseCommand):
                 "is_active": True,
             },
             {
-                "title": "Frontend Summit 2026",
+                "title": "Frontend Summit",
                 "description": (
                     "A conference about modern frontend architecture, accessibility "
                     "and performance."
@@ -210,22 +230,36 @@ class Command(BaseCommand):
         created_count = 0
         updated_count = 0
         for event_data in events_data:
-            event, event_created = Event.objects.select_for_update().get_or_create(
-                title=event_data["title"],
-                organizer=organizer,
-                defaults={**event_data, "available_seats": event_data["total_seats"]},
+            event = (
+                Event.objects.select_for_update()
+                .filter(title=event_data["title"], organizer=organizer)
+                .first()
             )
-            if event_created:
+            if event is None:
+                event = Event(
+                    organizer=organizer,
+                    available_seats=event_data["total_seats"],
+                    **event_data,
+                )
                 created_count += 1
             else:
-                registered_count = event.registrations.count()
-                if event_data["total_seats"] < registered_count:
-                    raise CommandError(f"Seed capacity is below registrations for {event.title}.")
+                keep_schedule = event.starts_at > now
                 for field, value in event_data.items():
-                    setattr(event, field, value)
-                event.available_seats = event.total_seats - registered_count
-                event.save()
+                    if not (keep_schedule and field in ("starts_at", "ends_at")):
+                        setattr(event, field, value)
+                event.total_seats = max(event.total_seats, event.registrations.count())
+                event.available_seats = remaining_seats(event, event.total_seats)
                 updated_count += 1
+            event.save()
+            if event.title in DEMO_CUSTOMER_EVENTS and event.available_seats > 0:
+                self.register_demo_customer(event, customer)
+
+        seeded_titles = [event_data["title"] for event_data in events_data]
+        for event in Event.objects.filter(organizer=organizer, is_active=True).exclude(
+            title__in=seeded_titles
+        ):
+            event.is_active = False
+            event.save(update_fields=["is_active", "updated_at"])
 
         self.stdout.write(
             self.style.SUCCESS(
