@@ -1,0 +1,111 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - deploy/**
+      - .github/workflows/ci.yml
+      - .github/workflows/deploy-backend.yml
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Full commit SHA of an existing image (rollback)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  IMAGE_TAG: ${{ inputs.image_tag || github.sha }}
+
+jobs:
+  test:
+    if: inputs.image_tag == ''
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push image
+        env:
+          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+        run: |
+          if aws ecr describe-images --repository-name "${REPOSITORY#*/}" --image-ids imageTag="$IMAGE_TAG" > /dev/null 2>&1; then
+            echo "Image $IMAGE_TAG already exists"
+          else
+            docker build --target runtime -t "$REPOSITORY:$IMAGE_TAG" backend
+            docker push "$REPOSITORY:$IMAGE_TAG"
+          fi
+
+  deploy:
+    needs: build
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate image tag
+        run: echo "$IMAGE_TAG" | grep -Eq '^[0-9a-f]{40}$'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy through SSM
+        env:
+          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          parameters=$(jq -n --arg tag "$IMAGE_TAG" --arg image "$REPOSITORY:$IMAGE_TAG" '{
+            commands: [
+              "set -eu",
+              "cd /opt/concert-town/app",
+              "owner=$(stat -c %U .)",
+              "sudo -u \"$owner\" git fetch origin main",
+              "sudo -u \"$owner\" git checkout --detach \($tag)",
+              "sh deploy/deploy.sh \($image)"
+            ]
+          }')
+          command_id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters "$parameters" \
+            --query Command.CommandId \
+            --output text)
+          status=Pending
+          for _ in $(seq 1 90); do
+            sleep 5
+            status=$(aws ssm get-command-invocation \
+              --command-id "$command_id" \
+              --instance-id "$INSTANCE_ID" \
+              --query Status \
+              --output text 2>/dev/null || echo Pending)
+            case "$status" in
+              Pending|InProgress|Delayed) ;;
+              *) break ;;
+            esac
+          done
+          aws ssm get-command-invocation \
+            --command-id "$command_id" \
+            --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' \
+            --output text
+          test "$status" = Success
