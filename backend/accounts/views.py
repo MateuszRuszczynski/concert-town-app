@@ -31,6 +31,7 @@ from .serializers import (
 
 
 class LoginRateThrottle(AnonRateThrottle):
+    scope = "login"
     rate = "20/minute"
 
 
