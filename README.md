@@ -15,6 +15,15 @@ theme preference.
 [API docs](https://concert-town.duckdns.org/api/docs/) ·
 [health check](https://concert-town.duckdns.org/health/ready/)
 
+Confirmation e-mails are delivered only to verified addresses (Amazon SES sandbox).
+
+<details>
+<summary>Registration confirmation e-mail sent from production</summary>
+
+<img src="docs/images/confirmation-email.png" alt="Registration confirmation e-mail from Concert Town" width="500">
+
+</details>
+
 # Architecture
 
 ```mermaid
