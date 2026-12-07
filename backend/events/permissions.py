@@ -1,5 +1,6 @@
 from rest_framework import permissions
 
+from accounts.demo import is_demo_account
 from accounts.models import User
 from accounts.permissions import is_admin
 
@@ -32,6 +33,15 @@ class IsOrganizerOrAdminOrReadOnly(permissions.BasePermission):
             )
 
         return can_manage_event(request.user, obj)
+
+
+class DemoAccountsCannotUpload(permissions.BasePermission):
+    message = "Demo accounts cannot upload files."
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS or not is_demo_account(request.user):
+            return True
+        return not request.FILES
 
 
 class IsOrganizerOrAdmin(permissions.BasePermission):

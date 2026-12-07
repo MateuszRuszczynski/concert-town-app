@@ -2,6 +2,7 @@ import django_filters
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -10,7 +11,11 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdminRoleOrStaff
 from events import cache as events_cache
 from events.models import Category, Event
-from events.permissions import IsOrganizerOrAdmin, IsOrganizerOrAdminOrReadOnly
+from events.permissions import (
+    DemoAccountsCannotUpload,
+    IsOrganizerOrAdmin,
+    IsOrganizerOrAdminOrReadOnly,
+)
 from events.serializers import (
     CategorySerializer,
     EventDetailSerializer,
@@ -25,10 +30,15 @@ class EventFilter(django_filters.FilterSet):
         to_field_name="slug",
     )
     organizer = django_filters.NumberFilter(field_name="organizer_id")
+    upcoming = django_filters.BooleanFilter(method="filter_upcoming")
 
     class Meta:
         model = Event
         fields = ["category", "organizer"]
+
+    def filter_upcoming(self, queryset, name, value):
+        lookup = "starts_at__gt" if value else "starts_at__lte"
+        return queryset.filter(**{lookup: timezone.now()})
 
 
 class CategoryListCreateView(generics.ListCreateAPIView):
@@ -44,7 +54,7 @@ class CategoryListCreateView(generics.ListCreateAPIView):
 class EventListCreateView(generics.ListCreateAPIView):
     queryset = Event.objects.filter(is_active=True).select_related("organizer", "category")
     serializer_class = EventListSerializer
-    permission_classes = [IsOrganizerOrAdminOrReadOnly]
+    permission_classes = [IsOrganizerOrAdminOrReadOnly, DemoAccountsCannotUpload]
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
     filterset_class = EventFilter
@@ -75,7 +85,7 @@ class EventListCreateView(generics.ListCreateAPIView):
 class EventDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Event.objects.all().select_related("organizer", "category")
     serializer_class = EventDetailSerializer
-    permission_classes = [IsOrganizerOrAdminOrReadOnly]
+    permission_classes = [IsOrganizerOrAdminOrReadOnly, DemoAccountsCannotUpload]
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
     def get_serializer_class(self):
