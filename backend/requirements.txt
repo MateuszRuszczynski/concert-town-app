@@ -17,7 +17,9 @@ attrs==26.1.0
 billiard==4.3.2
     # via celery
 boto3==1.44.19
-    # via django-storages
+    # via
+    #   django-ses
+    #   django-storages
 botocore==1.44.19
     # via
     #   boto3
@@ -44,6 +46,7 @@ django==6.0.8
     #   django-cors-headers
     #   django-filter
     #   django-redis
+    #   django-ses
     #   django-storages
     #   djangorestframework
     #   djangorestframework-simplejwt
@@ -53,6 +56,8 @@ django-cors-headers==4.9.0
 django-filter==26.1
     # via -r requirements.in
 django-redis==6.0.0
+    # via -r requirements.in
+django-ses==4.10.0
     # via -r requirements.in
 django-storages==1.14.6
     # via -r requirements.in
