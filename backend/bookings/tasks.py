@@ -6,6 +6,8 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
 
+from accounts.demo import DEMO_EMAIL_DOMAIN, is_demo_email
+
 from .models import EventRegistration
 
 logger = logging.getLogger(__name__)
@@ -26,7 +28,7 @@ def send_registration_confirmation(registration_id):
     registration = (
         EventRegistration.objects.select_related("event", "user").filter(pk=registration_id).first()
     )
-    if registration is None:
+    if registration is None or is_demo_email(registration.user.email):
         logger.info("confirmation skipped", extra={"registration_id": registration_id})
         return False
     event = registration.event
@@ -46,12 +48,16 @@ def send_registration_confirmation(registration_id):
 @shared_task
 def dispatch_event_reminders():
     now = timezone.now()
-    due = EventRegistration.objects.filter(
-        reminder_sent_at__isnull=True,
-        event__is_active=True,
-        event__starts_at__gt=now,
-        event__starts_at__lte=now + timedelta(hours=settings.REMINDER_WINDOW_HOURS),
-    ).values_list("pk", flat=True)
+    due = (
+        EventRegistration.objects.filter(
+            reminder_sent_at__isnull=True,
+            event__is_active=True,
+            event__starts_at__gt=now,
+            event__starts_at__lte=now + timedelta(hours=settings.REMINDER_WINDOW_HOURS),
+        )
+        .exclude(user__email__endswith=f"@{DEMO_EMAIL_DOMAIN}")
+        .values_list("pk", flat=True)
+    )
     count = 0
     for registration_id in due:
         send_event_reminder.delay(registration_id)

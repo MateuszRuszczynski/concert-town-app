@@ -9,6 +9,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .demo import HIDDEN_PARTICIPANT, is_demo_account, is_demo_email
 from .models import OrganizerRoleRequest
 
 User = get_user_model()
@@ -90,7 +91,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
     def validate_email(self, value):
-        return value.lower().strip()
+        email = value.lower().strip()
+        if is_demo_email(email):
+            raise serializers.ValidationError("This email domain is reserved.")
+        return email
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
@@ -151,3 +155,10 @@ class UserSummarySerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "email", "first_name", "last_name")
         read_only_fields = fields
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if request and is_demo_account(request.user) and not is_demo_email(instance.email):
+            data.update(HIDDEN_PARTICIPANT)
+        return data
