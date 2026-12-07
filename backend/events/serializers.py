@@ -3,6 +3,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Category, Event
+from .services import CAPACITY_BELOW_REGISTRATIONS, lock_event, remaining_seats
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -117,14 +118,12 @@ class EventSerializer(EventDetailSerializer):
 
     def update(self, instance, validated_data):
         with transaction.atomic():
-            instance = Event.objects.select_for_update().get(pk=instance.pk)
+            instance = lock_event(instance.pk)
             capacity = validated_data.get("total_seats", instance.total_seats)
-            registered_count = instance.registrations.count()
-            if capacity < registered_count:
-                raise serializers.ValidationError(
-                    {"total_seats": ("Capacity cannot be less than the number of registrations.")}
-                )
-            validated_data["available_seats"] = capacity - registered_count
+            available = remaining_seats(instance, capacity)
+            if available < 0:
+                raise serializers.ValidationError({"total_seats": CAPACITY_BELOW_REGISTRATIONS})
+            validated_data["available_seats"] = available
             return super().update(instance, validated_data)
 
     def validate_price(self, value):
