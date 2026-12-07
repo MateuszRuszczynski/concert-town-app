@@ -40,7 +40,7 @@ click-plugins==1.1.1.2
     # via celery
 click-repl==0.4.1
     # via celery
-django==6.0.8
+django==6.1.4
     # via
     #   -r requirements.in
     #   django-cors-headers
